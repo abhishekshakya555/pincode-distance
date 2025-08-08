@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pin Code Distance Finder</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #6dd5ed, #2193b0);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #fff;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0px 8px 20px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 400px;
+      backdrop-filter: blur(10px);
+      animation: fadeIn 0.8s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(-10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-size: 1.8em;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 12px;
+      margin: 8px 0;
+      width: 90%;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+      outline: none;
+      text-align: center;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin-top: 15px;
+      background: #ff9800;
+      color: white;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #e68900;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-size: 1.2em;
+      font-weight: bold;
+      min-height: 30px;
+    }
+
+    .footer {
+      margin-top: 15px;
+      font-size: 0.9em;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📍 Pin Code Distance Finder</h1>
+    <input type="text" id="pincode1" placeholder="Enter First Pin Code">
+    <input type="text" id="pincode2" placeholder="Enter Second Pin Code">
+    <button onclick="getDistance()">Find Distance</button>
+    <div id="result"></div>
+    <div class="footer">Made for India 🇮🇳</div>
+  </div>
+
+  <script>
+    async function getCoordinates(pincode) {
+      const url = `https://nominatim.openstreetmap.org/search?postalcode=${pincode}&country=India&format=json`;
+      const response = await fetch(url, { headers: { 'User-Agent': 'PinCodeDistanceFinder' }});
+      const data = await response.json();
+      if (data.length > 0) {
+        return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+      } else {
+        throw new Error("❌ Pin Code not found");
+      }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return (R * c).toFixed(2);
+    }
+
+    async function getDistance() {
+      const pin1 = document.getElementById("pincode1").value.trim();
+      const pin2 = document.getElementById("pincode2").value.trim();
+      const resultDiv = document.getElementById("result");
+
+      if (!pin1 || !pin2) {
+        resultDiv.innerHTML = "⚠ Please enter both pin codes";
+        return;
+      }
+
+      try {
+        resultDiv.innerHTML = "⏳ Calculating...";
+        const loc1 = await getCoordinates(pin1);
+        const loc2 = await getCoordinates(pin2);
+        const distance = calculateDistance(loc1.lat, loc1.lon, loc2.lat, loc2.lon);
+        resultDiv.innerHTML = `📏 Distance: ${distance} km`;
+      } catch (error) {
+        resultDiv.innerHTML = error.message;
+      }
+    }
+  </script>
+</body>
+</html>
